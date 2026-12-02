@@ -32,12 +32,13 @@ id: rec_e51b08
 using_profile: prod
 zone: staging.example.com   # explicit flag overrode the profile's zone
 
-# Surfaced through introspection so agents discover available identities
-$ aicli agent-context | jq '.available_profiles'
-["prod","staging","sandbox"]
+# One small command tells an agent which identities exist
+$ aicli profile list
+profiles[3]: prod,staging,sandbox
+default: prod
 ```
 
-**Recommended precedence:** explicit flag > environment variable > profile > built-in default. Surfacing available profile names in `agent-context` is what lets an introspecting agent discover which identities exist without parsing a config file by hand.
+**Recommended precedence:** explicit flag > environment variable > profile > built-in default. `profile list` is what lets an agent discover which identities exist without parsing a config file by hand; name it in the agent skill (Principle 7) so the agent knows to run it.
 
 Once an agent has a profile, the per-invocation flag burden drops to just the parts that actually vary. Cross-session identity is durable without the agent writing its own state file. The human and the agent share the same configuration vocabulary.
 
@@ -45,12 +46,12 @@ Once an agent has a profile, the per-invocation flag burden drops to just the pa
 
 - `profile save` / `use` / `list` / `show` / `delete` subcommands
 - `--profile <name>` as a persistent root flag
-- Profile contents enumerated in `agent-context`
+- Profile names listed by `profile list`, and that command named in the agent skill
 - Stable storage location (`~/.aicli/profiles.json` or `~/.config/aicli/profiles.json`)
 
 ### Grading
 
-> **Blocker:** no way to persist configuration. **Friction:** profiles exist but aren't discoverable via introspection. **Target:** named profiles with clean precedence, surfaced through `agent-context`.
+> **Blocker:** no way to persist configuration. **Friction:** profiles exist but an agent has no cheap way to list them. **Target:** named profiles with clean precedence, listed by `profile list`.
 
 ## Principle 10: Two-way I/O (`--deliver` and `feedback`)
 
@@ -100,8 +101,8 @@ upstream_status: 200
 - File sinks: write atomically (temp file + rename)
 - Webhook sinks: POST and return HTTP status; don't swallow it
 - `feedback <text>` with local JSONL by default, upstream POST when an endpoint is configured
-- Both `--deliver` and `feedback` surfaced in `agent-context` so the agent knows the channels exist
+- Both channels visible in root `--help`, so the agent knows they exist: `--deliver` among the shared flags described there once, `feedback` in the command list
 
 ### Grading
 
-> **Blocker:** stdout-only output, no feedback channel. **Friction:** sinks exist but aren't atomic; feedback exists but the upstream channel isn't discoverable. **Target:** structured delivery and discoverable feedback, both versioned in introspection.
+> **Blocker:** stdout-only output, no feedback channel. **Friction:** sinks exist but aren't atomic; feedback exists but the upstream channel isn't discoverable. **Target:** structured delivery and discoverable feedback, both shown in root `--help`.

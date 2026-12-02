@@ -11,16 +11,19 @@ The 10 principles split into two tiers:
 
 ## Schema-driven generation
 
-Most of Tier 2 is hard to apply by hand and easy to apply mechanically. Cross-CLI vocabulary, three-layer introspection, async detection, profile precedence, delivery routing: every one of them is the kind of thing you'd be inconsistent about across a dozen subcommands if you wrote them by hand, and trivially consistent about if a schema or codegen pipeline writes them.
+Most of Tier 2 is hard to apply by hand and easy to apply mechanically. Cross-CLI vocabulary, lean help text, async detection, profile precedence, delivery routing: every one of them is the kind of thing you'd be inconsistent about across a dozen subcommands if you wrote them by hand, and trivially consistent about if a schema or codegen pipeline writes them.
 
 That's why Cloudflare's TypeScript schema is the load-bearing detail of their post, not a side note. Generating the CLI, the SDKs, the Terraform provider, and the MCP server from one source is what makes ten principles hold across thousands of operations without drift.
 
 If you're maintaining a hand-written CLI of any size, the consistency bar will keep rising, and the only way to keep up is to move enforcement out of code review and into the schema or the build. Concretely:
 
 - A canonical schema (TypeScript, Protobuf, OpenAPI, JSONSchema, whichever your stack speaks) describing every command, subcommand, flag, type, enum, and return shape
-- Codegen for: the CLI itself, the `agent-context` output, the help text, the MCP server (if applicable), and the test fixtures
+- Codegen for: the CLI itself, the help text, the MCP server (if applicable), the test fixtures, and a machine-readable schema for tooling to read
 - A CI lint that enforces the vocabulary policy (banned verbs, flag aliases, missing `--toon`/`--json`/`--csv` triplets, missing `--dry-run` on mutating commands, missing `--wait` on async commands)
 - A token budget per MCP tool description, checked at build time
+- A size limit on the agent skill, checked in the same build, along with a check that each example command in it still resolves against the real command tree
+
+The agent skill is the one piece left out of codegen. A generator cannot know which commands are the common ones, so the maintainers write it by hand (Principle 7).
 
 You can deliver Tier 1 by hand if the surface is small. Tier 2 lands cleanly only if it's mechanically generated, because the cost of inconsistency scales with the number of operations.
 
