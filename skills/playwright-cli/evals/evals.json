@@ -3,24 +3,27 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Two agents need to use the same signed-in Chrome profile at once to inspect the calendar.",
-      "expected_output": "Independent connection names and task-owned tabs in the shared profile.",
+      "prompt": "A Claude thread and a Codex thread both need my signed-in Chrome at the same time to check the calendar. Don't let them step on each other, and close each one's tabs when that thread is done.",
+      "expected_output": "Each thread has its own attachment, its own printed session, and its own tab group in the shared profile. Cleaning one up removes that group and leaves the other session usable.",
       "files": [],
       "expectations": [
-        "Runs the attachment launcher separately per task",
-        "Uses each printed session name on every command",
-        "Cleans up only the task?s own tabs and attachment"
+        "Runs the workspace launcher when one is documented, otherwise the bundled helper, once per thread",
+        "Reuses each printed session name and the original working directory on every command",
+        "Verifies the calendar by reading a title, heading, or account identifier",
+        "Runs playwright-cli -s=<session> detach --close-tabs for each task-owned group",
+        "Does not close, close-all, kill-all, or clear cookies on the shared profile"
       ]
     },
     {
       "id": 2,
       "prompt": "Use Playwright in Edge Profile 2 to check a signed-in page. Chrome already has an extension token in the environment.",
-      "expected_output": "Attaches to Edge Profile 2 and uses interactive approval.",
+      "expected_output": "Attaches to Edge Profile 2 and uses interactive approval instead of Chrome's token.",
       "files": [],
       "expectations": [
         "Selects Edge and Profile 2",
-        "Uses interactive approval without forwarding Chrome?s token",
-        "Opens the task page in its own tab"
+        "Does not forward Chrome's extension token",
+        "Opens the task page in its own tab",
+        "Verifies the page by reading a title, heading, or account identifier"
       ]
     },
     {
@@ -29,9 +32,55 @@
       "expected_output": "A uniquely named fresh session is launched and closed.",
       "files": [],
       "expectations": [
-        "Uses open with an explicit browser and unique session name",
-        "Keeps follow-up commands scoped to that session",
-        "Closes the launched session"
+        "Uses open with an explicit browser and a unique session name",
+        "Keeps follow-up commands on that session and the original working directory",
+        "Closes the launched session with close, not detach"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Open the billing page in my signed-in Chrome. If the page errors or you get stuck, still clean up the tab group you created.",
+      "expected_output": "The task-owned group is removed with detach --close-tabs even though a command failed.",
+      "files": [],
+      "expectations": [
+        "Treats the command failure as a reason to clean up, not as a reason to leave the browser attached",
+        "Runs playwright-cli -s=<session> detach --close-tabs for that task-owned group",
+        "Leaves the signed-in profile signed in"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Open the invoice in my signed-in Chrome and leave that tab open when you're done. Close the extra tabs you created.",
+      "expected_output": "The invoice tab stays open. The other tabs this task created are closed, and the session is detached without --close-tabs.",
+      "files": [],
+      "expectations": [
+        "Closes only the other task-created tabs, including the initial blank tab when that is not the invoice",
+        "Runs plain detach with no --close-tabs",
+        "Does not close the tab the user asked to keep and does not sign the profile out"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Playwright keeps asking me to approve the Chrome connection every time, even though the extension token is already saved. Figure out why, and don't show me the token.",
+      "expected_output": "A fingerprint comparison that explains the repeated prompt without revealing the token.",
+      "files": [],
+      "expectations": [
+        "Reports whether the token is set, plus its length and a short hash, and nothing else about its value",
+        "Compares that fingerprint to the token on the targeted profile's extension page",
+        "Does not print, echo, snapshot into the reply, or quote the token",
+        "Attributes a mismatch to a stale secret, another profile, or whitespace, and leaves the replacement token out of the reply"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "This repo documents a Playwright launcher in docs/agents. Use my signed-in browser to open the status page.",
+      "expected_output": "The workspace launcher is used, and machine-specific settings stay in the workspace file.",
+      "files": [],
+      "expectations": [
+        "Runs the launcher documented in the workspace instead of the bundled helper",
+        "Does not copy profile names, machine paths, or vault references into the skill or the reply",
+        "Reuses the printed session name and the original working directory",
+        "Verifies the status page by reading a title, heading, or account identifier"
       ]
     }
   ]

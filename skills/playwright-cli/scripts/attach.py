@@ -1,8 +1,9 @@
 """Attach to a signed-in Chrome or Edge profile with a unique Playwright CLI session.
 
-Usage: python -B attach.py --browser chrome --task codex-calendar
-Connection approval is interactive unless the caller opts in to a matching profile token.
-Prints the session name. Playwright CLI manages session data under its normal paths.
+Usage: python3 -B attach.py --browser chrome --task claude-<thread>
+Pass a task label that names the harness and the thread. The printed session name
+and working directory are the ones to reuse. Connection approval is interactive
+unless the caller opts in to a matching profile token. The token is never printed.
 """
 
 import argparse
@@ -71,6 +72,7 @@ def main() -> int:
             return result.returncode
 
     print(f"Playwright session: {session}", flush=True)
+    print(f"Working directory: {os.getcwd()}", flush=True)
     return 0
 
 
